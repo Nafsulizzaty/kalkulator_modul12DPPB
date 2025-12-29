@@ -16,34 +16,46 @@ class HomePage extends StatelessWidget {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.error!),
-              backgroundColor: Colors.red,
+              backgroundColor: Colors.redAccent,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               duration: const Duration(seconds: 1),
             ),
           );
         }
       },
       child: Scaffold(
-        backgroundColor: Colors.grey[100],
+        backgroundColor: const Color(0xFFF1F3F6), // Background abu-abu sangat muda
         appBar: AppBar(
-          title: const Text("Kalkulator Flutter"),
-          backgroundColor: Colors.blue[600],
-          foregroundColor: Colors.white,
+          elevation: 0,
+          backgroundColor: Colors.transparent,
+          title: const Text(
+            "Calculator",
+            style: TextStyle(color: Color(0xFF2D3250), fontWeight: FontWeight.bold),
+          ),
           actions: [
-            IconButton(
-              icon: const Icon(Icons.history_outlined),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const HistoryPage()),
-                );
-              },
+            Container(
+              margin: const EdgeInsets.only(right: 16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.history_rounded, color: Color(0xFF7077A1)),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const HistoryPage()),
+                  );
+                },
+              ),
             ),
           ],
         ),
         body: Column(
           children: [
             _buildDisplay(),
-            Expanded(flex: 2, child: _buildButtons(context)),
+            _buildNumpad(context),
           ],
         ),
       ),
@@ -56,42 +68,30 @@ class HomePage extends StatelessWidget {
         builder: (context, state) {
           return Container(
             width: double.infinity,
-            margin: const EdgeInsets.all(16),
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.2),
-                  blurRadius: 10,
-                  offset: const Offset(0, 5),
-                ),
-              ],
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.end,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  state.expression.isEmpty ? "0" : state.expression,
-                  style: TextStyle(
-                    fontSize: 24,
-                    color: Colors.grey[600],
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  reverse: true,
+                  child: Text(
+                    state.expression.isEmpty ? "0" : state.expression,
+                    style: TextStyle(fontSize: 28, color: Colors.blueGrey[300], letterSpacing: 1.2),
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  state.result.isEmpty ? "0" : state.result,
-                  style: const TextStyle(
-                    fontSize: 48,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                const SizedBox(height: 10),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    state.result.isEmpty ? "0" : state.result,
+                    style: const TextStyle(
+                      fontSize: 70,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2D3250),
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -101,8 +101,7 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  Widget _buildButtons(BuildContext context) {
-    final cubit = context.read<CalculatorCubit>();
+  Widget _buildNumpad(BuildContext context) {
     final List<String> buttons = [
       "C", "BS", "%", "/",
       "7", "8", "9", "x",
@@ -112,81 +111,88 @@ class HomePage extends StatelessWidget {
     ];
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(24),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(40)),
+        boxShadow: [
+          BoxShadow(color: Colors.black12, blurRadius: 20, offset: Offset(0, -5)),
+        ],
+      ),
       child: GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 4,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 1.1,
+          crossAxisSpacing: 16,
+          mainAxisSpacing: 16,
+          childAspectRatio: 1,
         ),
         itemCount: buttons.length,
         itemBuilder: (context, index) {
           final button = buttons[index];
-          
-          return _buildButton(
-            button,
-            onTap: () => _handleButtonPress(button, cubit, context),
-          );
+          return _buildButton(context, button);
         },
       ),
     );
   }
 
-  Widget _buildButton(String text, {required VoidCallback onTap}) {
-    Color getButtonColor() {
-      if (text == "=") return Colors.blue[600]!;
-      if (["/", "x", "-", "+", "%"].contains(text)) return Colors.orange[400]!;
-      if (["C", "BS"].contains(text)) return Colors.red[400]!;
-      return Colors.white;
+  Widget _buildButton(BuildContext context, String text) {
+    final cubit = context.read<CalculatorCubit>();
+    
+    // Logika Warna
+    bool isOperator = ["/", "x", "-", "+", "%"].contains(text);
+    bool isSpecial = ["C", "BS"].contains(text);
+    bool isEqual = text == "=";
+
+    Color bgColor = const Color(0xFFF8F9FE);
+    Color textColor = const Color(0xFF2D3250);
+
+    if (isEqual) {
+      bgColor = const Color(0xFF7077A1);
+      textColor = Colors.white;
+    } else if (isOperator) {
+      textColor = const Color(0xFFF6B17A);
+    } else if (isSpecial) {
+      textColor = Colors.redAccent;
     }
 
-    Color getTextColor() {
-      if (text == "=" || ["/", "x", "-", "+", "%", "C", "BS"].contains(text)) {
-        return Colors.white;
-      }
-      return Colors.black87;
-    }
-
-    return Material(
-      color: getButtonColor(),
-      borderRadius: BorderRadius.circular(16),
-      elevation: 2,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
+    return InkWell(
+      onTap: () {
+        HapticFeedback.mediumImpact();
+        if (text == "=") cubit.calculate();
+        else if (text == "C") cubit.clear();
+        else if (text == "BS") cubit.backspace();
+        else if (text == "%") cubit.input("/100");
+        else cubit.input(text);
+      },
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            if (!isEqual)
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 5,
+                offset: const Offset(2, 5),
+              ),
+          ],
+        ),
         child: Center(
-          child: Text(
-            text == "BS" ? "⌫" : text,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: getTextColor(),
-            ),
-          ),
+          child: text == "BS" 
+            ? Icon(Icons.backspace_outlined, color: textColor, size: 22)
+            : Text(
+                text,
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: textColor,
+                ),
+              ),
         ),
       ),
     );
-  }
-
-  void _handleButtonPress(String button, CalculatorCubit cubit, BuildContext context) {
-    HapticFeedback.lightImpact();
-    switch (button) {
-      case "=":
-        cubit.calculate();
-        break;
-      case "C":
-        cubit.clear();
-        break;
-      case "BS":
-        cubit.backspace();
-        break;
-      case "%":
-        cubit.input("/100"); 
-        break;
-      default:
-        cubit.input(button);
-        break;
-    }
   }
 }

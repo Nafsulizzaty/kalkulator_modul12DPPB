@@ -11,7 +11,6 @@ class CalculatorCubit extends Cubit<CalculatorState> {
         return;
       }
     }
-  
     emit(state.copyWith(
       expression: state.expression + value,
       error: null, 
@@ -41,28 +40,22 @@ class CalculatorCubit extends Cubit<CalculatorState> {
 
   void calculate() {
     String exp = state.expression;
-
     if (exp.isEmpty) {
       emit(state.copyWith(error: "Ekspresi kosong"));
       return;
     }
-
     if (isOperator(exp[exp.length - 1])) {
       emit(state.copyWith(error: "Ekspresi tidak lengkap"));
       return;
     }
-
     String converted = exp.replaceAll("x", "*").replaceAll(":", "/");
-
     try {
       double result = _parseExpression(converted);
       String hasilFormatted = _formatResult(result);
-
       List<String> newHistory = List.from(state.history)
         ..add("$exp = $hasilFormatted");
-
       emit(state.copyWith(
-        expression: "",     
+        expression: "", 
         result: hasilFormatted,
         history: newHistory,
         error: null,
@@ -73,55 +66,33 @@ class CalculatorCubit extends Cubit<CalculatorState> {
   }
 
   String _formatResult(double result) {
-    if (result == result.toInt()) {
-      return result.toInt().toString();
-    }
+    if (result == result.toInt()) return result.toInt().toString();
     return result.toStringAsFixed(6).replaceAll(RegExp(r"([.]*0+)(?!.*\d)"), "");
   }
 
-  
   double _parseExpression(String expression) {
     expression = expression.replaceAll(' ', '');
-    
     for (int i = expression.length - 1; i >= 0; i--) {
       String char = expression[i];
-      
       if (char == '+' && i > 0) {
-        double left = _parseExpression(expression.substring(0, i));
-        double right = _parseExpression(expression.substring(i + 1));
-        return left + right;
+        return _parseExpression(expression.substring(0, i)) + _parseExpression(expression.substring(i + 1));
       }
-      
-      if (char == '-' && i > 0) {
-        if (isOperator(expression[i-1]) == false) { 
-           double left = _parseExpression(expression.substring(0, i));
-           double right = _parseExpression(expression.substring(i + 1));
-           return left - right;
-        }
+      if (char == '-' && i > 0 && !isOperator(expression[i-1])) {
+        return _parseExpression(expression.substring(0, i)) - _parseExpression(expression.substring(i + 1));
       }
     }
-
     for (int i = expression.length - 1; i >= 0; i--) {
-       String char = expression[i];
-
-       if (char == '*' && i > 0) {
-         double left = _parseExpression(expression.substring(0, i));
-         double right = _parseExpression(expression.substring(i + 1));
-         return left * right;
-       }
-
-       if (char == '/' && i > 0) {
-         double left = _parseExpression(expression.substring(0, i));
-         double right = _parseExpression(expression.substring(i + 1));
-         if (right == 0) throw Exception("Division by zero");
-         return left / right;
-       }
+      String char = expression[i];
+      if (char == '*' && i > 0) {
+        return _parseExpression(expression.substring(0, i)) * _parseExpression(expression.substring(i + 1));
+      }
+      if (char == '/' && i > 0) {
+        double right = _parseExpression(expression.substring(i + 1));
+        if (right == 0) throw Exception("Zero div");
+        return _parseExpression(expression.substring(0, i)) / right;
+      }
     }
-
-    if (expression.startsWith('-')) {
-      return -_parseExpression(expression.substring(1));
-    }
-
+    if (expression.startsWith('-')) return -_parseExpression(expression.substring(1));
     return double.parse(expression);
   }
 }
